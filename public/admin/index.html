@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LISA - Dashboard Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="loginPage" class="login-page">
+    <div class="login-box">
+      <h1>🔐 LISA Admin</h1>
+      <p>Dashboard Monitoring Layanan Informasi & Aspirasi Warga</p>
+      <input type="text" id="loginUser" placeholder="Username" autocomplete="off">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button onclick="login()">Masuk</button>
+      <div id="loginError" class="error"></div>
+    </div>
+  </div>
+
+  <div id="dashboardPage" class="dashboard" style="display:none">
+    <nav>
+      <div class="nav-brand">📊 LISA Dashboard</div>
+      <div class="nav-menu">
+        <button class="tab-btn active" data-tab="stats">Statistik</button>
+        <button class="tab-btn" data-tab="reports">Laporan</button>
+        <button class="tab-btn" data-tab="faqs">FAQ</button>
+        <button class="tab-btn" data-tab="appointments">Antrean</button>
+        <button onclick="logout()" class="logout-btn">Keluar</button>
+      </div>
+    </nav>
+
+    <div class="content">
+      <div id="tab-stats" class="tab active">
+        <h2>📈 Statistik</h2>
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+
+      <div id="tab-reports" class="tab">
+        <h2>📋 Laporan Warga</h2>
+        <div class="filter-bar">
+          <select id="reportFilter" onchange="loadReports()">
+            <option value="">Semua Status</option>
+            <option value="diterima">Diterima</option>
+            <option value="diproses">Diproses</option>
+            <option value="ditugaskan">Ditugaskan</option>
+            <option value="selesai">Selesai</option>
+            <option value="ditolak">Ditolak</option>
+          </select>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Tiket</th><th>Warga</th><th>Deskripsi</th><th>Lokasi</th><th>Tingkat</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="reportsBody"></tbody>
+        </table>
+      </div>
+
+      <div id="tab-faqs" class="tab">
+        <h2>❓ Manajemen FAQ</h2>
+        <button onclick="showAddFaq()" class="btn-add">+ Tambah FAQ</button>
+        <table class="data-table">
+          <thead><tr><th>Kategori</th><th>Pertanyaan</th><th>Jawaban</th><th>Aksi</th></tr></thead>
+          <tbody id="faqsBody"></tbody>
+        </table>
+        <div id="faqModal" class="modal" style="display:none">
+          <div class="modal-content">
+            <h3 id="faqModalTitle">Tambah FAQ</h3>
+            <input type="text" id="faqKategori" placeholder="Kategori">
+            <input type="text" id="faqPertanyaan" placeholder="Pertanyaan">
+            <textarea id="faqJawaban" placeholder="Jawaban" rows="4"></textarea>
+            <input type="hidden" id="faqEditId">
+            <button onclick="saveFaq()">Simpan</button>
+            <button onclick="closeModal('faqModal')" class="btn-cancel">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-appointments" class="tab">
+        <h2>📅 Antrean Online</h2>
+        <table class="data-table">
+          <thead><tr><th>Nama</th><th>NIK</th><th>Layanan</th><th>Tanggal</th><th>Antrean</th><th>Status</th></tr></thead>
+          <tbody id="appointmentsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

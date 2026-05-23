@@ -1,26 +1,88 @@
-# Hactive8 B22 — AI Productivity & API Integration
+# 🤖 LISA — Layanan Informasi & Aspirasi Warga
 
-Proyek praktek untuk sesi **"AI Productivity and AI API Integration for Developers"** dari Hactive8. REST API sederhana yang membungkus **Google Gemini AI** menggunakan Express.js.
+Chatbot pemerintah daerah berbasis AI yang memudahkan warga mengakses layanan publik dan menyampaikan aspirasi melalui web chat.
+
+Dibangun di atas proyek **Hactive8 B22 — AI Productivity & API Integration**.
 
 ## Fitur
 
-- **Generate Text** — Mengirim prompt teks ke Gemini dan mendapatkan respons AI.
-- **Generate dari File** — Upload file (gambar, audio, dokumen) untuk dianalisis oleh Gemini, dengan prompt opsional.
+### LISA Chatbot (Warga — tanpa login)
+| Fitur | Contoh |
+|-------|--------|
+| **Cek Persyaratan** | "Syarat buat KK baru apa?" |
+| **Cek Jadwal** | "Kapan jadwal e-KTP keliling?" |
+| **Cek Biaya** | "Berapa biaya buat KTP?" |
+| **Laporan Pengaduan** | "Saya mau lapor jalan rusak" |
+| **Lacak Tiket** | "Lacak LISA-2605-001" |
+| **Ambil Antrean** | "Mau ambil antrean KTP" |
+| **Eskalasi ke Petugas** | "Saya mau bicara petugas" |
+
+### AI Chat (Pengguna — perlu login)
+- Chat bebas dengan Google Gemini AI
+- Upload dan analisis file (gambar, audio, dokumen)
+- Riwayat percakapan per user
+
+### Dashboard Admin
+- Statistik real-time (laporan, FAQ, antrean, chat)
+- Kelola laporan warga (ubah status: diterima → diproses → selesai)
+- CRUD FAQ knowledge base
+- Monitoring antrean online
 
 ## Tech Stack
 
-| Teknologi     | Kegunaan                           |
-| ------------- | ---------------------------------- |
-| Node.js (ESM) | Runtime JavaScript                 |
-| Express.js 5  | Web framework                      |
-| @google/genai | SDK resmi Google Gemini API        |
-| Multer        | Middleware upload file (in-memory) |
-| dotenv        | Manajemen environment variables    |
+| Teknologi | Kegunaan |
+|-----------|----------|
+| Node.js (ESM) | Runtime JavaScript |
+| Express.js 5 | Web framework |
+| Google Gemini (`@google/genai`) | AI engine (intent + dialog) |
+| better-sqlite3 | Database SQLite |
+| Multer | Upload file |
+| bcryptjs | Password hashing |
+| dotenv | Environment variables |
+
+## Struktur Proyek
+
+```
+chatbot/
+├── index.js                 # Entry point server
+├── seed.js                  # Seeder FAQ
+├── src/
+│   ├── config/
+│   │   └── database.js      # Koneksi DB & schema
+│   ├── services/
+│   │   ├── gemini.js         # Gemini AI wrapper
+│   │   ├── nlu.js            # Intent classification
+│   │   ├── session.js        # State machine chat
+│   │   ├── faq.js            # Knowledge base FAQ
+│   │   ├── report.js         # Laporan & tiket
+│   │   └── appointment.js    # Antrean online
+│   ├── routes/
+│   │   ├── chat.js           # LISA dialog engine
+│   │   └── admin.js          # Admin dashboard API
+│   └── middleware/
+│       └── adminAuth.js      # Admin auth
+├── public/
+│   ├── index.html            # AI Chat (login required)
+│   ├── style.css
+│   ├── script.js
+│   ├── chat/                 # LISA web chat publik
+│   │   ├── index.html
+│   │   ├── style.css
+│   │   └── script.js
+│   └── admin/                # Admin dashboard
+│       ├── index.html
+│       ├── style.css
+│       └── script.js
+├── pland.md                  # Rencana pembangunan
+├── contoh.env
+├── .env
+├── package.json
+└── README.md
+```
 
 ## Persiapan
 
 ### Prasyarat
-
 - Node.js v24+
 - API key Google Gemini ([dapatkan di AI Studio](https://aistudio.google.com/u/0/api-keys))
 
@@ -32,17 +94,20 @@ npm install
 
 ### Konfigurasi
 
-Salin file contoh environment lalu isi API key:
-
 ```bash
 cp contoh.env .env
 ```
 
 Isi `.env`:
-
 ```
 GEMINI_API_KEY=your_api_key_here
-PORT=3030
+PORT=8000
+```
+
+### Seed Data FAQ
+
+```bash
+node seed.js
 ```
 
 ### Menjalankan Server
@@ -51,74 +116,101 @@ PORT=3030
 node index.js
 ```
 
-Server akan berjalan di `http://localhost:3030`.
+Server akan berjalan di `http://localhost:8000`.
+
+## Akses Aplikasi
+
+| Halaman | URL | Auth |
+|---------|-----|------|
+| LISA Chatbot Warga | `/chat` | Tidak perlu |
+| AI Chat (Gemini) | `/` | Login (register) |
+| Admin Dashboard | `/admin` | `admin` / `admin123` |
 
 ## API Reference
 
-### `POST /generate-text`
+### LISA Chat
 
-Mengirim prompt teks ke Gemini.
+#### `POST /api/chat/warga`
+Kirim pesan ke LISA chatbot (tanpa auth).
 
-**Request body (`application/json`):**
-
+**Request body:**
 ```json
 {
-  "prompt": "Jelaskan tentang AI dalam satu paragraf"
+  "message": "Syarat buat KTP?",
+  "session_id": ""         // kosongkan untuk sesi baru
 }
 ```
 
-**Response (200):**
-
+**Response:**
 ```json
 {
-  "result": "Kecerdasan Buatan (AI) adalah..."
+  "reply": "Saya temukan informasi berikut...",
+  "session_id": "uuid-...",
+  "context": {}
 }
 ```
 
-### `POST /generate-from-file`
+#### `POST /api/chat/reset`
+Reset sesi percakapan.
 
-Upload file untuk dianalisis Gemini.
+### Dashboard Admin
 
-**Request (`multipart/form-data`):**
-
-| Field    | Tipe   | Keterangan                |
-| -------- | ------ | ------------------------- |
-| `file`   | File   | File yang akan dianalisis |
-| `prompt` | String | Prompt opsional           |
-
-Jika prompt tidak dikirim, sistem akan menggunakan prompt default berdasarkan tipe file:
-
-| Tipe MIME | Prompt Default (terjemahan)               |
-| --------- | ----------------------------------------- |
-| `image/*` | "Buat deskripsi dari gambar berikut."     |
-| `audio/*` | "Buatkan transkrip dari rekaman berikut." |
-| Lainnya   | "Buat ringkasan dari dokumen berikut."    |
-
-**Response (200):**
-
+#### `POST /api/admin/login`
 ```json
-{
-  "result": "Gambar ini menunjukkan..."
-}
+{ "username": "admin", "password": "admin123" }
 ```
 
-**Error (400):**
+#### `GET /api/admin/stats`
+Statistik dashboard (laporan, FAQ, antrean, chat hari ini).
 
+#### `GET /api/admin/reports?status=diterima`
+Daftar laporan (opsional filter status).
+
+#### `PATCH /api/admin/reports/:id`
 ```json
-{
-  "message": "File is required."
-}
+{ "status": "diproses" }
 ```
 
-## Struktur Proyek
+#### `GET /api/admin/faqs`
+Daftar semua FAQ.
+
+#### `POST /api/admin/faqs`
+```json
+{ "kategori": "KTP", "pertanyaan": "...", "jawaban": "..." }
+```
+
+#### `PUT /api/admin/faqs/:id`
+#### `DELETE /api/admin/faqs/:id`
+
+### AI Chat (Gemini)
+
+#### `POST /api/register`
+#### `POST /api/login`
+#### `POST /api/conversations/:id/messages`
+#### `POST /generate-text`
+#### `POST /generate-from-file`
+
+(Lihat endpoint lengkap di kode atau dokumentasi sebelumnya.)
+
+## Dialog Flow LISA
 
 ```
-hactive8-b22/
-├── index.js          # Entry point & seluruh logika server
-├── package.json      # Manifes proyek & dependencies
-├── contoh.env        # Template environment variables
-├── .env              # Environment variables (jangan di-commit)
-└── .gitignore        # Aturan ignore git
+[Warga] → "Halo LISA"
+  → LISA menyapa & menampilkan menu
+
+[Warga] → "Syarat buat KTP"
+  → Keyword match → FAQ → tampilkan jawaban
+
+[Warga] → "Saya mau lapor jalan rusak"
+  → State: collecting_description → collecting_severity
+    → collecting_location → confirm → tiket #LISA-YYMM-NNN
+
+[Warga] → "Mau ambil antrean KTP"
+  → State: selecting_service → selecting_date → confirm
+    → nomor antrean
+
+[Warga] → "Lacak LISA-2605-001"
+  → Cek database → tampilkan status
 ```
 
 ## Lisensi

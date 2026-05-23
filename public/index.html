@@ -7,14 +7,63 @@
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
-  <div class="container">
-    <h1>Gemini AI Chatbot</h1>
-    <div id="chat-box" class="chat-box"></div>
-    <form id="chat-form">
-      <input type="text" id="user-input" placeholder="Type your message..." autocomplete="off" required />
-      <button type="submit">Send</button>
-    </form>
+  <div id="auth-page">
+    <div class="auth-box">
+      <h1>Gemini AI Chatbot</h1>
+      <div style="text-align:center;margin-bottom:16px"><a href="/chat" style="color:#1a73e8;text-decoration:none;font-weight:600">🤖 LISA Chatbot Warga →</a></div>
+      <div id="login-form">
+        <h2>Login</h2>
+        <form id="login-form-element">
+          <input type="text" id="login-username" placeholder="Username" required autocomplete="username" />
+          <input type="password" id="login-password" placeholder="Password" required autocomplete="current-password" />
+          <button type="submit">Login</button>
+        </form>
+        <p class="auth-switch">Belum punya akun? <a href="#" id="show-register">Daftar</a></p>
+      </div>
+      <div id="register-form" style="display:none">
+        <h2>Daftar</h2>
+        <form id="register-form-element">
+          <input type="text" id="register-username" placeholder="Username" required autocomplete="username" />
+          <input type="password" id="register-password" placeholder="Password" required autocomplete="new-password" />
+          <button type="submit">Daftar</button>
+        </form>
+        <p class="auth-switch">Sudah punya akun? <a href="#" id="show-login">Login</a></p>
+      </div>
+    </div>
   </div>
+
+  <div id="chat-page" style="display:none">
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <span id="username-display"></span>
+        <button id="logout-btn" title="Logout">&#x2192;</button>
+      </div>
+      <button id="new-chat-btn">+ New Chat</button>
+      <div id="conversation-list"></div>
+    </div>
+    <div id="main-area">
+      <div id="no-conversation">
+        <h2>Selamat Datang di Gemini AI Chatbot</h2>
+        <p>Klik <strong>+ New Chat</strong> untuk memulai percakapan baru.</p>
+      </div>
+      <div id="chat-view" style="display:none">
+        <div id="chat-header">
+          <span id="chat-title"></span>
+        </div>
+        <div id="chat-messages"></div>
+        <div id="chat-input-area">
+          <form id="message-form">
+            <input type="file" id="file-input" />
+            <label for="file-input" id="file-label">&#x1F4CE;</label>
+            <span id="file-name"></span>
+            <input type="text" id="message-input" placeholder="Ketik pesan..." autocomplete="off" required />
+            <button type="submit" id="send-btn">Kirim</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>
