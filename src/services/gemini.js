@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "Gemini 3.1 Flash Lite";
+const GEMINI_MODEL = process.env.GEMINI_AI_MODEL || "gemini-2.5-flash-lite";
 
 export async function generateResponse(prompt, systemInstruction) {
   const response = await ai.models.generateContent({
