@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import db, { uuid, setupDatabase } from "./src/config/database.js";
 import chatRouter from "./src/routes/chat.js";
 import adminRouter from "./src/routes/admin.js";
+import { retrieve, formatContext } from "./src/services/rag.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -168,10 +169,16 @@ app.post("/api/conversations/:id/messages", requireAuth, upload.single("file"), 
       return { role: msg.role, parts };
     });
 
+    const ragResults = retrieve(text);
+    const ragCtx = formatContext(ragResults);
+    const sysInst = ragCtx
+      ? `Jawab hanya menggunakan bahasa Indonesia.\n\n${ragCtx}`
+      : "Jawab hanya menggunakan bahasa Indonesia.";
+
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
       contents,
-      config: { temperature: 0.9, systemInstruction: "Jawab hanya menggunakan bahasa Indonesia." },
+      config: { temperature: 0.9, systemInstruction: sysInst },
     });
 
     const replyText = response.text;

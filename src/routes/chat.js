@@ -5,6 +5,7 @@ import { searchFaq } from "../services/faq.js";
 import { createReport, getReportByTicket } from "../services/report.js";
 import { createAppointment, getAvailableServices } from "../services/appointment.js";
 import { generateResponse } from "../services/gemini.js";
+import { retrieve, formatContext } from "../services/rag.js";
 
 const router = Router();
 
@@ -30,8 +31,9 @@ async function handleIdle(session, message) {
         updateSession(session.id, { context: {} });
         return { reply: `Saya temukan informasi berikut:\n\n${reply}\n\nAda lagi yang bisa saya bantu? 😊`, context: {} };
       }
+      const ragCtx = formatContext(retrieve(message));
       const reply = await generateResponse(
-        `Warga bertanya: "${message}"\n\nJawab sebagai LISA tentang persyaratan layanan publik. Jika tidak tahu persis, beri info umum dan tawarkan bantuan lebih lanjut.`,
+        ragCtx ? `${ragCtx}\n\nWarga bertanya: "${message}"` : `Warga bertanya: "${message}"\n\nJawab sebagai LISA tentang persyaratan layanan publik. Jika tidak tahu persis, beri info umum dan tawarkan bantuan lebih lanjut.`,
         LISA_SYSTEM_PROMPT
       );
       updateSession(session.id, { context: {} });
@@ -46,12 +48,13 @@ async function handleIdle(session, message) {
         updateSession(session.id, { context: {} });
         return { reply: `Saya temukan informasi berikut:\n\n${reply}\n\nAda lagi yang bisa saya bantu? 😊`, context: {} };
       }
-      const reply = await generateResponse(
-        `Warga bertanya: "${message}"\n\nJawab sebagai LISA. Jika tidak tahu, informasikan dengan jujur dan tawarkan bantuan.`,
+      const ragCtx2 = formatContext(retrieve(message));
+      const reply2 = await generateResponse(
+        ragCtx2 ? `${ragCtx2}\n\nWarga bertanya: "${message}"` : `Warga bertanya: "${message}"\n\nJawab sebagai LISA. Jika tidak tahu, informasikan dengan jujur dan tawarkan bantuan.`,
         LISA_SYSTEM_PROMPT
       );
       updateSession(session.id, { context: {} });
-      return { reply, context: {} };
+      return { reply: reply2, context: {} };
     }
 
     case "buat_laporan": {
@@ -110,8 +113,9 @@ async function handleIdle(session, message) {
     }
 
     default: {
+      const ragCtx = formatContext(retrieve(message));
       const reply = await generateResponse(
-        `Warga berkata: "${message}"\n\nJawab sebagai LISA. Jika pertanyaan tidak jelas, tawarkan bantuan yang tersedia.`,
+        ragCtx ? `${ragCtx}\n\nWarga berkata: "${message}"` : `Warga berkata: "${message}"\n\nJawab sebagai LISA. Jika pertanyaan tidak jelas, tawarkan bantuan yang tersedia.`,
         LISA_SYSTEM_PROMPT
       );
       updateSession(session.id, { context: {} });
