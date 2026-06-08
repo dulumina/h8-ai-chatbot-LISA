@@ -135,6 +135,7 @@ app.get("/api/conversations/:id/messages", requireAuth, (req, res) => {
 });
 
 app.post("/api/conversations/:id/messages", requireAuth, upload.single("file"), async (req, res) => {
+  let userMsgId;
   try {
     const conv = db.prepare("SELECT * FROM conversations WHERE id = ? AND user_id = ?").get(req.params.id, req.userId);
     if (!conv) return res.status(404).json({ error: "Conversation not found" });
@@ -143,7 +144,7 @@ app.post("/api/conversations/:id/messages", requireAuth, upload.single("file"), 
     const file = req.file;
     if (!text && !file) return res.status(400).json({ error: "Message text or file is required" });
 
-    const userMsgId = uuid();
+    userMsgId = uuid();
     const fileData = file ? file.buffer.toString("base64") : null;
     const fileMimeType = file ? file.mimetype : null;
 
@@ -158,7 +159,7 @@ app.post("/api/conversations/:id/messages", requireAuth, upload.single("file"), 
 
     const { GoogleGenAI } = await import("@google/genai");
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+    const GEMINI_MODEL = process.env.GEMINI_AI_MODEL || "gemini-2.0-flash";
 
     const contents = historyMessages.map(msg => {
       const parts = [];

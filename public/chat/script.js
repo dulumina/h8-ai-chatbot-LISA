@@ -43,5 +43,5 @@ async function sendMessage() {
   }
 }
 
-sendBtn.addEventListener("click", sendMessage);
-inputEl.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+if (sendBtn) sendBtn.addEventListener("click", sendMessage);
+if (inputEl) inputEl.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });

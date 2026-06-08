@@ -30,82 +30,94 @@ function showAuthError(msg) {
   alert(msg);
 }
 
-// Switch between login and register forms
-document.getElementById('show-register').addEventListener('click', (e) => {
-  e.preventDefault();
-  document.getElementById('login-form').style.display = 'none';
-  document.getElementById('register-form').style.display = 'block';
-});
+function initEventListeners() {
+  const showRegister = document.getElementById('show-register');
+  const showLogin = document.getElementById('show-login');
+  const loginForm = document.getElementById('login-form-element');
+  const registerForm = document.getElementById('register-form-element');
+  const logoutBtn = document.getElementById('logout-btn');
 
-document.getElementById('show-login').addEventListener('click', (e) => {
-  e.preventDefault();
-  document.getElementById('register-form').style.display = 'none';
-  document.getElementById('login-form').style.display = 'block';
-});
+  if (!showRegister || !showLogin || !loginForm || !registerForm || !logoutBtn) return;
 
-// Login
-document.getElementById('login-form-element').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const username = document.getElementById('login-username').value.trim();
-  const password = document.getElementById('login-password').value;
-  try {
-    const res = await fetch(`${API}/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      showAuthError(data.error || 'Login failed');
-      return;
+  showRegister.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('login-form').style.display = 'none';
+    document.getElementById('register-form').style.display = 'block';
+  });
+
+  showLogin.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('register-form').style.display = 'none';
+    document.getElementById('login-form').style.display = 'block';
+  });
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    try {
+      const res = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAuthError(data.error || 'Login failed');
+        return;
+      }
+      token = data.token;
+      localStorage.setItem('token', token);
+      document.getElementById('username-display').textContent = data.user.username;
+      showPage('chat');
+      loadConversations();
+    } catch (err) {
+      showAuthError('Login failed: ' + err.message);
     }
-    token = data.token;
-    localStorage.setItem('token', token);
-    document.getElementById('username-display').textContent = data.user.username;
-    showPage('chat');
-    loadConversations();
-  } catch (err) {
-    showAuthError('Login failed: ' + err.message);
-  }
-});
+  });
 
-// Register
-document.getElementById('register-form-element').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const username = document.getElementById('register-username').value.trim();
-  const password = document.getElementById('register-password').value;
-  try {
-    const res = await fetch(`${API}/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      showAuthError(data.error || 'Registration failed');
-      return;
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('register-username').value.trim();
+    const password = document.getElementById('register-password').value;
+    try {
+      const res = await fetch(`${API}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAuthError(data.error || 'Registration failed');
+        return;
+      }
+      token = data.token;
+      localStorage.setItem('token', token);
+      document.getElementById('username-display').textContent = data.user.username;
+      showPage('chat');
+      loadConversations();
+    } catch (err) {
+      showAuthError('Registration failed: ' + err.message);
     }
-    token = data.token;
-    localStorage.setItem('token', token);
-    document.getElementById('username-display').textContent = data.user.username;
-    showPage('chat');
-    loadConversations();
-  } catch (err) {
-    showAuthError('Registration failed: ' + err.message);
-  }
-});
+  });
 
-// Logout
-document.getElementById('logout-btn').addEventListener('click', async () => {
-  try {
-    await apiFetch(`${API}/logout`, { method: 'POST' });
-  } catch (e) {}
-  localStorage.removeItem('token');
-  token = null;
-  showPage('auth');
-  document.getElementById('login-form').style.display = 'block';
-  document.getElementById('register-form').style.display = 'none';
-});
+  logoutBtn.addEventListener('click', async () => {
+    try {
+      await apiFetch(`${API}/logout`, { method: 'POST' });
+    } catch (e) {}
+    localStorage.removeItem('token');
+    token = null;
+    showPage('auth');
+    document.getElementById('login-form').style.display = 'block';
+    document.getElementById('register-form').style.display = 'none';
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initEventListeners);
+} else {
+  initEventListeners();
+}
 
 // Check auth on load
 if (token) {
@@ -191,7 +203,7 @@ function showChatView() {
 }
 
 // New Chat
-document.getElementById('new-chat-btn').addEventListener('click', async () => {
+document.getElementById('new-chat-btn')?.addEventListener('click', async () => {
   try {
     const res = await apiFetch(`${API}/conversations`, {
       method: 'POST',
@@ -283,7 +295,7 @@ function appendMessage(role, text, fileData, fileMimeType) {
 }
 
 // Send message
-document.getElementById('message-form').addEventListener('submit', async (e) => {
+document.getElementById('message-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!currentConversationId) return;
 
@@ -359,7 +371,7 @@ function updateConversationTitle(id, text) {
 }
 
 // File selection
-document.getElementById('file-input').addEventListener('change', (e) => {
+document.getElementById('file-input')?.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (file) {
     selectedFile = file;
