@@ -255,6 +255,50 @@ function renderMessages(messages) {
   container.scrollTop = container.scrollHeight;
 }
 
+function renderMarkdown(text) {
+  if (!text) return '';
+  const mermaidBlocks = [];
+  text = text.replace(/```mermaid\n?([\s\S]*?)```/g, (_, code) => {
+    mermaidBlocks.push(code);
+    return `%%MERMAID_${mermaidBlocks.length - 1}%%`;
+  });
+  const codeBlocks = [];
+  text = text.replace(/```([\s\S]*?)```/g, (_, code) => {
+    codeBlocks.push(code);
+    return `%%CODE_${codeBlocks.length - 1}%%`;
+  });
+  const inlineCodes = [];
+  text = text.replace(/`([^`]+)`/g, (_, code) => {
+    inlineCodes.push(code);
+    return `%%INLINE_${inlineCodes.length - 1}%%`;
+  });
+
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/^---$/gm, '<hr>')
+    .replace(/^[\*\-] (.+)$/gm, '<li>$1</li>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+
+  html = html.replace(/((?:<li>.*?<\/li>\s*)+)/g, '<ul>$1</ul>');
+  html = html.replace(/%%MERMAID_(\d+)%%/g, (_, i) => `<div class="mermaid">${mermaidBlocks[i]}</div>`);
+  html = html.replace(/%%CODE_(\d+)%%/g, (_, i) => `<code><pre>${codeBlocks[i]}</pre></code>`);
+  html = html.replace(/%%INLINE_(\d+)%%/g, (_, i) => `<code>${inlineCodes[i]}</code>`);
+  return html;
+}
+
+function renderMermaid(container) {
+  if (typeof mermaid !== 'undefined') {
+    if (!mermaid._initialized) { mermaid.initialize({ startOnLoad: false }); mermaid._initialized = true; }
+    mermaid.run({ nodes: container.querySelectorAll('.mermaid') }).catch(() => {});
+  }
+}
+
 function appendMessage(role, text, fileData, fileMimeType) {
   const container = document.getElementById('chat-messages');
   const row = document.createElement('div');
@@ -267,9 +311,10 @@ function appendMessage(role, text, fileData, fileMimeType) {
   }
   bubble.className = msgClass;
 
+  let textEl;
   if (text) {
-    const textEl = document.createElement('div');
-    textEl.textContent = text;
+    textEl = document.createElement('div');
+    textEl.innerHTML = renderMarkdown(text);
     bubble.appendChild(textEl);
   }
 
@@ -291,6 +336,7 @@ function appendMessage(role, text, fileData, fileMimeType) {
   row.appendChild(bubble);
   container.appendChild(row);
   container.scrollTop = container.scrollHeight;
+  if (text) renderMermaid(textEl);
   return bubble;
 }
 
