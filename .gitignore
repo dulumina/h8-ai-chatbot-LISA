@@ -30,3 +30,12 @@ yarn-error.log*
 *.log
 *.sqlite
 *.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# Project planning
+pland.md
+
+# Tooling
+.antigravitycli/
