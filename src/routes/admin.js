@@ -1,10 +1,16 @@
 import { Router } from "express";
+import multer from "multer";
+import path from "path";
 import bcrypt from "bcryptjs";
 import db, { uuid } from "../config/database.js";
 import { requireAdmin } from "../middleware/adminAuth.js";
 import { getAllFaq, createFaq, updateFaq, deleteFaq } from "../services/faq.js";
 import { getAllReports, updateReportStatus, getReportStats } from "../services/report.js";
 import { getAllAppointments } from "../services/appointment.js";
+import { addDocument, deleteDocument, getAllDocuments } from "../services/knowledge.js";
+import { invalidateCache } from "../services/rag.js";
+
+const upload = multer({ limits: { fileSize: 20 * 1024 * 1024 } });
 
 const router = Router();
 
@@ -93,6 +99,69 @@ router.get("/stats", requireAdmin, (req, res) => {
 router.get("/appointments", requireAdmin, (req, res) => {
   const appointments = getAllAppointments();
   res.json({ appointments });
+});
+
+router.get("/knowledge", requireAdmin, (req, res) => {
+  const docs = getAllDocuments();
+  res.json({ docs });
+});
+
+router.post("/knowledge", requireAdmin, (req, res) => {
+  const { title, content, filename } = req.body;
+  if (!title || !content) {
+    return res.status(400).json({ error: "Title dan content wajib diisi" });
+  }
+  const doc = addDocument(title, filename || 'paste.txt', content);
+  invalidateCache();
+  res.status(201).json({ doc });
+});
+
+router.post("/knowledge/upload", requireAdmin, upload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: "File wajib diupload" });
+
+    const title = req.body.title || req.file.originalname.replace(/\.[^/.]+$/, "");
+    let content;
+    const ext = path.extname(req.file.originalname).toLowerCase();
+
+    if (ext === '.txt' || req.file.mimetype === 'text/plain') {
+      content = req.file.buffer.toString('utf-8');
+    } else {
+      const { GoogleGenAI } = await import("@google/genai");
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const model = process.env.GEMINI_AI_MODEL || "gemini-2.0-flash";
+      const base64 = req.file.buffer.toString("base64");
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{
+          role: "user",
+          parts: [
+            { text: "Ekstrak seluruh teks dari dokumen ini. Kembalikan hanya teks aslinya, tanpa tambahan komentar." },
+            { inlineData: { data: base64, mimeType: req.file.mimetype } },
+          ],
+        }],
+      });
+      content = response.text;
+    }
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({ error: "Tidak bisa mengekstrak teks dari file" });
+    }
+
+    const doc = addDocument(title, req.file.originalname, content);
+    invalidateCache();
+    res.status(201).json({ doc });
+  } catch (e) {
+    console.error("Upload error:", e);
+    res.status(500).json({ error: "Gagal memproses file: " + e.message });
+  }
+});
+
+router.delete("/knowledge/:id", requireAdmin, (req, res) => {
+  deleteDocument(req.params.id);
+  invalidateCache();
+  res.json({ message: "Dokumen dihapus" });
 });
 
 export default router;
